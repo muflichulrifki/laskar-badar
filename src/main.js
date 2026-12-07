@@ -1,6 +1,7 @@
 
 import DATA from './data.json';
 import { supabase, hasCloud } from './cloud.js';
+import { sfx } from './sfx.js';
 const SURAHS = DATA.surahs, TAJ = DATA.tajwid;
 const RULES = {
   izhar:{name:'Izhar',short:'dibaca jelas',color:'#1F6FD1',why:'bertemu huruf halqi (ء ه ع ح غ خ), jadi dibaca jelas tanpa dengung.'},
@@ -161,6 +162,7 @@ async function boot(){
 
 /* ---------- tampilan ---------- */
 function render(keep){
+  sfx.setEnabled(!S || S.sfx !== false);
   const y = window.scrollY;
   const f = V[view] || V.profiles;
   app.innerHTML = f();
@@ -340,9 +342,9 @@ V.play = () => {
   const pct = Math.round((play.i + (play.done?1:0)) / play.qs.length * 100);
   let opts;
   if (q.kind === 'taj') {
-    opts = `<div class="bask">${q.opts.map(r => { const st = play.tried.includes(r) ? (r===q.ans?'ok':'no') : ''; return `<button class="opt ${st}" data-act="ans" data-v="${r}" ${play.done||st?'disabled':''}><svg width="38" height="28" viewBox="0 0 40 30" aria-hidden="true"><path d="M2 8h36l-4 20H6z" fill="${RULES[r].color}"/><path d="M10 8a10 7 0 0 1 20 0" fill="none" stroke="${RULES[r].color}" stroke-width="3"/></svg><b style="color:${RULES[r].color}">${RULES[r].name}</b>${RULES[r].short}</button>`; }).join('')}</div>`;
+    opts = `<div class="bask">${q.opts.map(r => { const st = play.tried.includes(r) ? (r===q.ans?'ok':'no') + (r===play.last?' fx':'') : ''; return `<button class="opt ${st}" data-act="ans" data-v="${r}" ${play.done||st?'disabled':''}><svg width="38" height="28" viewBox="0 0 40 30" aria-hidden="true"><path d="M2 8h36l-4 20H6z" fill="${RULES[r].color}"/><path d="M10 8a10 7 0 0 1 20 0" fill="none" stroke="${RULES[r].color}" stroke-width="3"/></svg><b style="color:${RULES[r].color}">${RULES[r].name}</b>${RULES[r].short}</button>`; }).join('')}</div>`;
   } else {
-    opts = `<div class="opts">${q.opts.map((o,n) => { const st = play.tried.includes(o) ? (o===q.ans?'ok':'no') : ''; return `<button class="opt ${q.kind==='ar'?'ar':'tx'} ${st}" data-act="ans" data-n="${n}" ${play.done||st?'disabled':''} ${q.kind==='ar'?'lang="ar"':''}>${esc(o)}</button>`; }).join('')}</div>`;
+    opts = `<div class="opts">${q.opts.map((o,n) => { const st = play.tried.includes(o) ? (o===q.ans?'ok':'no') + (o===play.last?' fx':'') : ''; return `<button class="opt ${q.kind==='ar'?'ar':'tx'} ${st}" data-act="ans" data-n="${n}" ${play.done||st?'disabled':''} ${q.kind==='ar'?'lang="ar"':''}>${esc(o)}</button>`; }).join('')}</div>`;
   }
   let say;
   if (play.done) say = `<div class="say good">${jamal(56)}<span><b class="bl" style="font-size:19px">${q.kind==='taj' ? 'Betul, ' + RULES[q.ans].name + '!' : 'MasyaAllah, benar!'}</b><br>${esc(q.info)}</span></div>${q.kind==='ar' ? listenBtn(s.id, q.avi, 'Dengarkan ayat ' + (q.avi+1), md.color) : ''}<button class="btn" data-act="next" style="background:${md.color};box-shadow:0 5px 0 ${md.dark}" data-autofocus>${play.i+1 < play.qs.length ? 'Lanjut' : 'Lihat hasil'}</button>`;
@@ -365,7 +367,8 @@ function answer(v){
   play.tried.push(v);
   const first = play.tried.length === 1;
   if (play.mode === 'tajwid') { const k = kid(); k.taj = k.taj || {}; const r = k.taj[q.ans] = k.taj[q.ans] || {ok:0,miss:0}; if (first) { if (v === q.ans) r.ok++; else r.miss++; } }
-  if (v === q.ans) { play.done = true; if (first) play.okFirst++; }
+  if (v === q.ans) { play.done = true; if (first) play.okFirst++; sfx.correct(); } else sfx.wrong();
+  play.last = v;
   render();
 }
 function finishRound(){
@@ -375,6 +378,7 @@ function finishRound(){
   const secs = Math.round((Date.now() - play.start) / 1000);
   k.p = k.p || {}; const p = k.p[s.id] = k.p[s.id] || {};
   const hadBadge = hasBadge(k, s.id), wasUnl = SURAHS.map((_,i) => unlocked(k,i));
+  const mi = medanOf(play.si), medanAll = () => medanIdx(mi).every(i => hasBadge(k, SURAHS[i].id)); const hadMedal = medanAll();
   const gained = Math.max(0, stars - (p[play.mode]||0));
   p[play.mode] = Math.max(p[play.mode]||0, stars);
   const t = today(); k.days = k.days || {}; k.days[t] = (k.days[t]||0) + Math.max(1, Math.round(secs/60));
@@ -382,16 +386,23 @@ function finishRound(){
   k.log = [{d:t, s:s.id, m:play.mode, st:stars, at:Date.now()}].concat(k.log||[]).slice(0, 20);
   const newBadge = !hadBadge && hasBadge(k, s.id);
   const opened = SURAHS.findIndex((_,i) => !wasUnl[i] && unlocked(k,i));
-  result = {si:play.si, mode:play.mode, stars, ok:play.okFirst, n, secs, gained, newBadge, opened};
+  const medal = !hadMedal && medanAll();
+  const nextOpened = opened >= 0 && medanOf(opened) !== mi;
+  result = {si:play.si, mode:play.mode, stars, ok:play.okFirst, n, secs, gained, newBadge, opened, medal, nextOpened, mi};
   if (opened >= 0) sel = opened;
   play = null; view = 'result'; render(); save();
+  if (medal || nextOpened) sfx.fanfare(); else sfx.stars(stars);
 }
 V.result = () => {
   const r = result, s = SURAHS[r.si], md = MODES[r.mode];
   const mm = Math.floor(r.secs/60)+':'+pad2(r.secs%60);
   const head = r.stars === 3 ? 'MasyaAllah, hebat!' : r.stars === 2 ? 'Bagus sekali!' : 'Alhamdulillah, selesai!';
-  return `<div class="wrap center" style="padding-top:26px">
+  const party = r.medal || r.nextOpened;
+  const confetti = party ? `<div class="confetti" aria-hidden="true">${Array.from({length: 36}, (_, i) => `<i style="left:${(i*37)%100}%;background:${['#FFC531','#0F7A53','#1F6FD1','#B4490B','#B0264F','#6B45C9'][i%6]};animation-delay:${(i%12)*0.12}s;animation-duration:${2.2 + (i%5)*0.35}s;transform:rotate(${i*23}deg)"></i>`).join('')}</div>` : '';
+  const celebrate = party ? `<div class="medanwin"><svg width="72" height="72" aria-hidden="true"><use href="#medal"/></svg><div><div class="kicker" style="color:var(--o)">${r.medal ? 'LENCANA MEDAN!' : 'MEDAN SELESAI!'}</div><div class="bl" style="font-size:23px">${r.medal ? 'Pejuang ' + MEDAN[r.mi].name : 'Medan ' + MEDAN[r.mi].name + ' ditaklukkan'}</div><div style="font-size:14px;font-weight:700;color:#5C5247">${r.medal ? 'Semua surat di Medan ' + MEDAN[r.mi].name + ' sudah dikuasai. MasyaAllah!' : 'Kamu berhasil melewati Medan ' + MEDAN[r.mi].name + '.'}</div></div></div>` : '';
+  return `${confetti}<div class="wrap center" style="padding-top:26px">
     ${jamal(140)}
+    ${celebrate}
     <h1 style="font-size:34px;color:var(--g)">${head}</h1>
     <p class="mut" style="margin:0;font-weight:700">${esc(s.name)} · Mode ${md.name} selesai</p>
     <div class="stars">${[1,2,3].map(n => `<svg width="${n===2?84:64}" height="${n===2?84:64}" viewBox="0 0 24 24" class="pop ${r.stars>=n?'':'off'}" style="animation-delay:${n*0.15}s" role="img" aria-label="Bintang ${n}${r.stars>=n?'':' (kosong)'}"><use href="#star"/></svg>`).join('')}</div>
@@ -527,6 +538,7 @@ async function setorStop(){
   const ok = res.filter(x => x === 'tepat').length;
   setor.res = res; setor.phase = 'result';
   setor.stars = unheard === words.length ? 0 : (issues === 0 && unheard === 0) ? 3 : (issues + unheard) <= 1 ? 2 : 1;
+  if (setor.stars === 3) sfx.correct(); else if (setor.stars <= 1) sfx.wrong(); else sfx.stars(2);
   setor.title = setor.stars === 3 ? 'MasyaAllah, lancar!' : setor.stars === 0 ? 'Jamal belum mendengar' : setor.stars === 2 ? 'Hampir sempurna!' : 'Ayo coba lagi!';
   setor.summary = ok + ' dari ' + words.length + ' kata tepat' + (extra ? ' · ' + extra + ' kata tambahan' : '');
   const firstBad = res.findIndex(x => x !== 'tepat');
@@ -602,6 +614,7 @@ V.parent = () => {
   const limits = [[15,'15 mnt'],[30,'30 mnt'],[45,'45 mnt'],[60,'60 mnt'],[0,'Tanpa batas']];
   return `<div class="ptop"><div style="display:flex;justify-content:space-between;align-items:center"><button class="lnk" data-act="parentOut">‹ Keluar</button><span style="font-size:13px;font-weight:700">Dikunci PIN</span></div><h1 style="font-size:28px">Dashboard Orang Tua</h1>${S.kids.length?`<div class="tabs">${tabs}</div>`:''}</div>
   <div class="wrap">${body}
+    <div class="card" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:19px">Efek suara</h2><div class="mut" style="font-size:13px;font-weight:700">Bunyi saat jawaban benar/salah dan saat medan selesai. Audio murottal tidak terpengaruh.</div><div class="seg">${[[true,'Nyala'],[false,'Mati']].map(([v,t]) => `<button data-act="sfx" data-v="${v}" aria-pressed="${(S.sfx !== false) === v}">${t}</button>`).join('')}</div></div>
     <div class="card" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:19px">Batas waktu bermain per hari</h2><div class="seg">${limits.map(([v,t])=>`<button data-act="limit" data-v="${v}" aria-pressed="${S.limit===v}">${t}</button>`).join('')}</div>
     <button class="parentbtn" data-act="newPin">Ganti PIN orang tua</button></div>
     ${store.mode === 'cloud' ? `<div class="card" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:19px">Akun</h2><div class="mut" style="font-weight:700;overflow-wrap:anywhere">${esc(store.email)}</div><button class="parentbtn" data-act="logout">Keluar dari akun</button></div>` : hasCloud ? `<div class="card" style="display:flex;flex-direction:column;gap:10px"><h2 style="font-size:19px">Simpan ke akun</h2><div class="mut" style="font-weight:700">Progres sekarang hanya ada di browser ini. Masuk atau buat akun supaya aman dan bisa dibuka di perangkat lain.</div><button class="parentbtn" data-act="toLogin">Masuk / buat akun</button></div>` : ''}
@@ -637,7 +650,7 @@ app.addEventListener('click', e => {
   else if (a === 'medan') { const k = kid(); const idx = medanIdx(+b.dataset.m).filter(i => unlocked(k, i)); sel = idx.find(i => sStars(k, SURAHS[i].id) < 9) ?? idx[idx.length-1] ?? sel; }
   else if (a === 'start') { if (overLimit(kid())) return; play = buildRound(sel, b.dataset.m); view = 'play'; }
   else if (a === 'ans') { const q = play.qs[play.i]; return answer(q.kind === 'taj' ? b.dataset.v : q.opts[+b.dataset.n]); }
-  else if (a === 'next') { if (play.i + 1 < play.qs.length) { play.i++; play.tried = []; play.done = false; } else return finishRound(); }
+  else if (a === 'next') { if (play.i + 1 < play.qs.length) { play.i++; play.tried = []; play.done = false; play.last = null; } else return finishRound(); }
   else if (a === 'quit') { play = null; view = 'map'; }
   else if (a === 'again') { play = buildRound(result.si, result.mode); if (overLimit(kid())) { view = 'map'; play = null; } else view = 'play'; }
   else if (a === 'goParent') { parent = {ok:false, buf:'', stage: S.pin ? 'enter' : 'new', first:'', tab:parent.tab, confirmDel:false, msg:''}; view = 'pin'; }
@@ -646,6 +659,7 @@ app.addEventListener('click', e => {
   else if (a === 'parentOut') { parent.ok = false; view = 'profiles'; }
   else if (a === 'ptab') { parent.tab = b.dataset.id; parent.confirmDel = false; }
   else if (a === 'limit') { S.limit = +b.dataset.v; save(); }
+  else if (a === 'sfx') { S.sfx = b.dataset.v === 'true'; sfx.setEnabled(S.sfx); save(); if (S.sfx) sfx.correct(); }
   else if (a === 'newPin') { parent.stage = 'new'; parent.buf = ''; parent.msg = ''; view = 'pin'; }
   else if (a === 'askDel') parent.confirmDel = true;
   else if (a === 'noDel') parent.confirmDel = false;
