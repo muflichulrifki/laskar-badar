@@ -18,14 +18,22 @@ const POS = [[26,388],[68,316],[32,246],[70,174],[30,106],[70,46]];
 // Setiap medan = 6 surat berurutan di SURAHS. Medan terbuka begitu surat pertamanya terbuka.
 const MEDAN = [
   {name:'Badar', juz:'Juz 30', from:0, color:'#B4490B'},
-  {name:'Uhud', juz:'Juz 30', from:6, color:'#8A3B12'}
+  {name:'Uhud', juz:'Juz 30', from:6, color:'#8A3B12'},
+  {name:'Khandaq', juz:'Juz 30', from:12, color:'#5C4A2E'}
 ];
-const NEXT_MEDAN = 'Khandaq';
+const NEXT_MEDAN = 'Khaibar';
+const MAPBG = ['#FCEBC8', '#F6E4D2', '#EFE8D8'];
 const medanOf = i => { let m = 0; MEDAN.forEach((x, j) => { if (i >= x.from) m = j; }); return m; };
 const medanIdx = m => SURAHS.map((_, i) => i).filter(i => medanOf(i) === m);
 // Rekaman Metode Ummi; potongan per ayat (detik) dari jeda antar-ayat, sesudah basmalah
 const AUDIO = {
   1:{f:'audio/001-al-fatihah.mp3', seg:[[0.63,5.89],[6.42,11.87],[12.31,15.66],[16.12,19.25],[19.62,24.98],[25.41,29.39],[29.80,41.92]]},
+  98:{f:'audio/098-al-bayyinah.mp3', seg:[[9.41,29.25],[30.09,38.30],[39.29,43.64],[44.42,57.95],[59.03,84.44],[85.42,111.26],[111.94,124.14],[124.92,160.20]]},
+  99:{f:'audio/099-az-zalzalah.mp3', seg:[[8.68,14.56],[15.45,20.81],[21.74,27.13],[27.91,34.12],[34.90,40.04],[40.87,50.96],[52.08,59.66],[60.83,69.68]]},
+  100:{f:'audio/100-al-adiyat.mp3', seg:[[8.82,12.81],[13.77,17.54],[18.43,22.28],[23.02,26.85],[27.61,31.44],[32.13,40.11],[40.89,47.57],[48.60,55.46],[56.36,64.07],[65.09,70.64],[71.18,80.06]]},
+  101:{f:'audio/101-al-qariah.mp3', seg:[[9.07,11.42],[12.07,14.61],[15.24,20.84],[21.52,30.23],[31.26,39.23],[40.25,46.43],[47.29,51.78],[52.71,58.42],[59.26,63.22],[64.11,69.07],[69.74,72.62]]},
+  102:{f:'audio/102-at-takatsur.mp3', seg:[[9.33,12.77],[13.97,18.07],[19.13,24.18],[25.09,31.60],[32.50,39.29],[40.48,45.92],[46.98,54.49],[55.59,64.89]]},
+  103:{f:'audio/103-al-asr.mp3', seg:[[8.86,10.40],[11.38,16.59],[17.49,34.28]]},
   104:{f:'audio/104-al-humazah.mp3', seg:[[9.38,14.40],[15.45,21.07],[21.73,28.31],[28.90,35.03],[35.69,40.72],[41.51,45.34],[46.13,51.15],[51.75,57.33],[57.96,62.38]]},
   105:{f:'audio/105-al-fil.mp3', seg:[[9.32,17.57],[18.70,26.03],[27.05,34.01],[35.17,44.67],[45.70,52.64]]},
   106:{f:'audio/106-quraisy.mp3', seg:[[8.87,13.21],[14.22,22.25],[23.40,29.66],[30.72,43.54]]},
@@ -248,7 +256,9 @@ V.add = () => `<div class="top"><button class="iconbtn" data-act="goProfiles" ar
 
 function mapSvg(m){
   const pts = POS.map(p => p[0]+','+p[1]).join(' ');
-  const land = m === 1
+  const land = m === 2
+    ? '<ellipse cx="80" cy="380" rx="60" ry="80" fill="#E3D8BF"/><ellipse cx="15" cy="130" rx="55" ry="90" fill="#E3D8BF"/><path d="M-5 262 L20 250 L45 266 L70 250 L95 264 L105 258 L105 284 L95 290 L70 276 L45 292 L20 276 L-5 288Z" fill="#9C7B52"/><path d="M-5 268 L20 256 L45 272 L70 256 L95 270 L105 264" fill="none" stroke="#7A5C38" stroke-width="2" vector-effect="non-scaling-stroke"/>'
+    : m === 1
     ? '<path d="M-10 170 L30 40 L70 150 L110 60 L110 0 L-10 0Z" fill="#D9A77E"/><path d="M-10 170 L30 40 L45 90 L20 170Z" fill="#C98F63"/><ellipse cx="20" cy="360" rx="60" ry="80" fill="#EBCFAE"/><ellipse cx="88" cy="250" rx="50" ry="70" fill="#EBCFAE"/>'
     : '<ellipse cx="15" cy="330" rx="60" ry="90" fill="#F6D9A0"/><ellipse cx="85" cy="210" rx="55" ry="80" fill="#F6D9A0"/><ellipse cx="35" cy="110" rx="50" ry="60" fill="#F2CF8F"/>';
   return `<svg class="bgm" viewBox="0 0 100 462" preserveAspectRatio="none" aria-hidden="true">${land}<polyline points="${pts}" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="2 11" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
@@ -274,7 +284,7 @@ V.map = () => {
     <span class="chip"><svg style="fill:#F07B2B" aria-hidden="true"><use href="#flame"/></svg>${k.streak||0} hari</span></div>
   <div class="wrap">
     <div class="mtabs" role="tablist">${MEDAN.map((x, j) => { const open = unlocked(k, x.from); return `<button role="tab" data-act="medan" data-m="${j}" aria-selected="${j===mi}" ${open?'':'disabled'}>${open ? '' : '<svg width="14" height="14" aria-hidden="true"><use href="#lock"/></svg>'}${x.name}</button>`; }).join('')}<button role="tab" disabled><svg width="14" height="14" aria-hidden="true"><use href="#lock"/></svg>${NEXT_MEDAN}</button></div>
-    <div class="map" style="background:${mi===1?'#F6E4D2':'#FCEBC8'}">${mapSvg(mi)}<span class="medan" style="color:${M.color}">Medan ${M.name} · ${M.juz}</span>${nodes}${(() => { const nx = MEDAN[mi+1]; if (!nx) return `<span class="next"><svg width="14" height="14" aria-hidden="true"><use href="#lock"/></svg>Berikutnya: ${NEXT_MEDAN} (segera)</span>`; return unlocked(k, nx.from) ? `<button class="next" data-act="medan" data-m="${mi+1}" style="border:0;color:${MEDAN[mi+1].color}">Ke Medan ${nx.name} ›</button>` : `<span class="next"><svg width="14" height="14" aria-hidden="true"><use href="#lock"/></svg>Berikutnya: ${nx.name}</span>`; })()}</div>
+    <div class="map" style="background:${MAPBG[mi] || MAPBG[0]}">${mapSvg(mi)}<span class="medan" style="color:${M.color}">Medan ${M.name} · ${M.juz}</span>${nodes}${(() => { const nx = MEDAN[mi+1]; if (!nx) return `<span class="next"><svg width="14" height="14" aria-hidden="true"><use href="#lock"/></svg>Berikutnya: ${NEXT_MEDAN} (segera)</span>`; return unlocked(k, nx.from) ? `<button class="next" data-act="medan" data-m="${mi+1}" style="border:0;color:${MEDAN[mi+1].color}">Ke Medan ${nx.name} ›</button>` : `<span class="next"><svg width="14" height="14" aria-hidden="true"><use href="#lock"/></svg>Berikutnya: ${nx.name}</span>`; })()}</div>
     ${lim ? `<div class="banner">${jamal(44)}<span>Waktu bermain hari ini sudah ${S.limit} menit. Istirahat dulu, besok lanjut lagi ya!</span></div>` : ''}
     <div class="card" style="display:flex;flex-direction:column;gap:12px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><h2 style="font-size:24px">${esc(s.name)}</h2><div class="mut" style="font-size:13px;font-weight:700">${s.v.length} ayat · pilih permainan</div></div><div class="ar" style="font-size:30px;color:var(--g)">${esc(s.ar)}</div></div>

@@ -1,6 +1,6 @@
 # Laskar Badar
 
-Game edukasi Al-Qur'an untuk anak SD: hafalan, tajwid, dan arti, dengan peta Medan Badar dan Medan Uhud (Juz 30),
+Game edukasi Al-Qur'an untuk anak SD: hafalan, tajwid, dan arti, dengan peta Medan Badar, Uhud, dan Khandaq (Juz 30),
 profil anak, dashboard orang tua, audio Metode Ummi, dan fitur **Setor Hafalan** (uji coba).
 
 Semua bagian bisa dipasang **gratis**:
@@ -75,9 +75,10 @@ Selesai. Buka alamat website, pilih **Daftar**, konfirmasi email, lalu masuk.
 |---|---|
 | Badar | Al-Fatihah, An-Nas, Al-Falaq, Al-Ikhlas, Al-Lahab, An-Nasr |
 | Uhud | Al-Kafirun, Al-Kautsar, Al-Ma'un, Quraisy, Al-Fil, Al-Humazah |
+| Khandaq | Al-'Asr, At-Takatsur, Al-Qari'ah, Al-'Adiyat, Az-Zalzalah, Al-Bayyinah |
 
-Surat berikutnya terbuka setelah surat sebelumnya mendapat 3 bintang. Medan Uhud terbuka setelah An-Nasr mendapat 3 bintang.
-Medan berikutnya (Khandaq) ditandai "segera".
+Surat berikutnya terbuka setelah surat sebelumnya mendapat 3 bintang; medan berikutnya terbuka setelah surat terakhir medan sebelumnya mendapat 3 bintang.
+Medan berikutnya (Khaibar) ditandai "segera".
 
 ## Hal yang perlu diketahui
 
