@@ -15,8 +15,23 @@ const MODES = {
 };
 const COLORS = [['#FFD6E0','#A8204A'],['#CFE3FF','#1F5FB8'],['#DDF3E7','#0A5A3D'],['#FFE9B8','#8A5A00'],['#EEE8FB','#5B37B0'],['#FDE1CF','#9A3B06']];
 const POS = [[26,388],[68,316],[32,246],[70,174],[30,106],[70,46]];
+// Setiap medan = 6 surat berurutan di SURAHS. Medan terbuka begitu surat pertamanya terbuka.
+const MEDAN = [
+  {name:'Badar', juz:'Juz 30', from:0, color:'#B4490B'},
+  {name:'Uhud', juz:'Juz 30', from:6, color:'#8A3B12'}
+];
+const NEXT_MEDAN = 'Khandaq';
+const medanOf = i => { let m = 0; MEDAN.forEach((x, j) => { if (i >= x.from) m = j; }); return m; };
+const medanIdx = m => SURAHS.map((_, i) => i).filter(i => medanOf(i) === m);
 // Rekaman Metode Ummi; potongan per ayat (detik) dari jeda antar-ayat, sesudah basmalah
 const AUDIO = {
+  1:{f:'audio/001-al-fatihah.mp3', seg:[[0.63,5.89],[6.42,11.87],[12.31,15.66],[16.12,19.25],[19.62,24.98],[25.41,29.39],[29.80,41.92]]},
+  104:{f:'audio/104-al-humazah.mp3', seg:[[9.38,14.40],[15.45,21.07],[21.73,28.31],[28.90,35.03],[35.69,40.72],[41.51,45.34],[46.13,51.15],[51.75,57.33],[57.96,62.38]]},
+  105:{f:'audio/105-al-fil.mp3', seg:[[9.32,17.57],[18.70,26.03],[27.05,34.01],[35.17,44.67],[45.70,52.64]]},
+  106:{f:'audio/106-quraisy.mp3', seg:[[8.87,13.21],[14.22,22.25],[23.40,29.66],[30.72,43.54]]},
+  107:{f:'audio/107-al-maun.mp3', seg:[[9.43,16.10],[17.28,23.66],[24.85,31.82],[33.00,38.20],[39.35,47.27],[48.36,55.02],[55.84,61.58]]},
+  108:{f:'audio/108-al-kautsar.mp3', seg:[[9.47,15.68],[16.68,20.53],[21.39,26.08]]},
+  109:{f:'audio/109-al-kafirun.mp3', seg:[[9.25,15.64],[16.82,23.44],[24.41,32.42],[33.24,39.65],[40.41,48.08],[48.76,54.18]]},
   110:{f:'audio/110-an-nasr.mp3', seg:[[9.52,15.59],[16.67,26.07],[27.06,38.75]]},
   111:{f:'audio/111-al-lahab.mp3', seg:[[9.54,16.11],[17.33,23.89],[24.68,29.68],[30.81,36.27],[37.12,42.68]]},
   112:{f:'audio/112-al-ikhlas.mp3', seg:[[8.95,12.51],[13.30,16.22],[16.83,20.62],[21.13,26.17]]},
@@ -231,15 +246,19 @@ V.add = () => `<div class="top"><button class="iconbtn" data-act="goProfiles" ar
     <button class="btn" type="submit">Simpan profil</button>
   </form>`;
 
-function mapSvg(){
+function mapSvg(m){
   const pts = POS.map(p => p[0]+','+p[1]).join(' ');
-  return `<svg class="bgm" viewBox="0 0 100 462" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="15" cy="330" rx="60" ry="90" fill="#F6D9A0"/><ellipse cx="85" cy="210" rx="55" ry="80" fill="#F6D9A0"/><ellipse cx="35" cy="110" rx="50" ry="60" fill="#F2CF8F"/><polyline points="${pts}" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="2 11" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+  const land = m === 1
+    ? '<path d="M-10 170 L30 40 L70 150 L110 60 L110 0 L-10 0Z" fill="#D9A77E"/><path d="M-10 170 L30 40 L45 90 L20 170Z" fill="#C98F63"/><ellipse cx="20" cy="360" rx="60" ry="80" fill="#EBCFAE"/><ellipse cx="88" cy="250" rx="50" ry="70" fill="#EBCFAE"/>'
+    : '<ellipse cx="15" cy="330" rx="60" ry="90" fill="#F6D9A0"/><ellipse cx="85" cy="210" rx="55" ry="80" fill="#F6D9A0"/><ellipse cx="35" cy="110" rx="50" ry="60" fill="#F2CF8F"/>';
+  return `<svg class="bgm" viewBox="0 0 100 462" preserveAspectRatio="none" aria-hidden="true">${land}<polyline points="${pts}" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="2 11" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
 }
 V.map = () => {
   const k = kid(); const c = COLORS[k.c] || COLORS[0];
   if (sel == null) { const i = SURAHS.findIndex((s,i) => unlocked(k,i) && sStars(k,s.id) < 9); sel = i < 0 ? SURAHS.length-1 : i; }
-  const nodes = SURAHS.map((s,i) => {
-    const [x,y] = POS[i]; const un = unlocked(k,i), done = hasBadge(k,s.id), on = sel === i;
+  const mi = medanOf(sel), M = MEDAN[mi];
+  const nodes = medanIdx(mi).map((i, n) => { const s = SURAHS[i];
+    const [x,y] = POS[n]; const un = unlocked(k,i), done = hasBadge(k,s.id), on = sel === i;
     const size = on ? 84 : 62;
     const bg = !un ? '#E3E9EE' : done ? '#0F7A53' : on ? '#FFC531' : '#FFFFFF';
     const ic = !un ? `<svg style="color:#6B7884;width:22px;height:22px" aria-hidden="true"><use href="#lock"/></svg>` : done ? `<svg style="color:#fff" aria-hidden="true"><use href="#check"/></svg>` : `<span class="bl" style="font-size:${on?28:22}px;color:#1D2B36">${sStars(k,s.id)}<span style="font-size:13px">/9</span></span>`;
@@ -254,26 +273,29 @@ V.map = () => {
     <span class="chip" title="Bintang">${icon('star')}<span style="color:inherit">${totalStars(k)}</span></span>
     <span class="chip"><svg style="fill:#F07B2B" aria-hidden="true"><use href="#flame"/></svg>${k.streak||0} hari</span></div>
   <div class="wrap">
-    <div class="map">${mapSvg()}<span class="medan">Medan Badar · Juz 30</span>${nodes}<span class="next"><svg width="14" height="14" aria-hidden="true"><use href="#lock"/></svg>Berikutnya: Uhud</span></div>
+    <div class="mtabs" role="tablist">${MEDAN.map((x, j) => { const open = unlocked(k, x.from); return `<button role="tab" data-act="medan" data-m="${j}" aria-selected="${j===mi}" ${open?'':'disabled'}>${open ? '' : '<svg width="14" height="14" aria-hidden="true"><use href="#lock"/></svg>'}${x.name}</button>`; }).join('')}<button role="tab" disabled><svg width="14" height="14" aria-hidden="true"><use href="#lock"/></svg>${NEXT_MEDAN}</button></div>
+    <div class="map" style="background:${mi===1?'#F6E4D2':'#FCEBC8'}">${mapSvg(mi)}<span class="medan" style="color:${M.color}">Medan ${M.name} · ${M.juz}</span>${nodes}${(() => { const nx = MEDAN[mi+1]; if (!nx) return `<span class="next"><svg width="14" height="14" aria-hidden="true"><use href="#lock"/></svg>Berikutnya: ${NEXT_MEDAN} (segera)</span>`; return unlocked(k, nx.from) ? `<button class="next" data-act="medan" data-m="${mi+1}" style="border:0;color:${MEDAN[mi+1].color}">Ke Medan ${nx.name} ›</button>` : `<span class="next"><svg width="14" height="14" aria-hidden="true"><use href="#lock"/></svg>Berikutnya: ${nx.name}</span>`; })()}</div>
     ${lim ? `<div class="banner">${jamal(44)}<span>Waktu bermain hari ini sudah ${S.limit} menit. Istirahat dulu, besok lanjut lagi ya!</span></div>` : ''}
     <div class="card" style="display:flex;flex-direction:column;gap:12px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><h2 style="font-size:24px">${esc(s.name)}</h2><div class="mut" style="font-size:13px;font-weight:700">${s.v.length} ayat · pilih permainan</div></div><div class="ar" style="font-size:30px;color:var(--g)">${esc(s.ar)}</div></div>
       ${listenBtn(s.id, 'all', 'Dengarkan surat ' + s.name, 'var(--g)')}${audioMsg()}
       <div class="modes">${modes}</div>
       <button class="setorbtn" data-act="setorGo" ${lim?'disabled':''}><svg aria-hidden="true"><use href="#mic"/></svg><span>Setor Hafalan <small>uji coba</small></span><span class="st">${setorDone(k,s)}/${s.v.length} ayat</span></button>
-      ${needNext ? `<div class="mut" style="font-size:13px;font-weight:700;text-align:center">Kumpulkan 3 bintang di surat ini untuk membuka ${esc(SURAHS[sel+1].name)}.</div>` : ''}
+      ${needNext ? `<div class="mut" style="font-size:13px;font-weight:700;text-align:center">Kumpulkan 3 bintang di surat ini untuk membuka ${medanOf(sel+1) !== mi ? 'Medan ' + MEDAN[medanOf(sel+1)].name : esc(SURAHS[sel+1].name)}.</div>` : ''}
     </div>
   </div>${saveLine()}
   <nav class="nav"><button aria-current="page">Peta</button><button data-act="goBadges">Lencana</button><button data-act="goProfiles">Ganti profil</button></nav>`;
 };
 
 V.badges = () => {
-  const k = kid(); const all = SURAHS.every(s => hasBadge(k, s.id));
+  const k = kid();
+  const medals = MEDAN.map((M, j) => { const all = medanIdx(j).every(i => hasBadge(k, SURAHS[i].id));
+    return `<div class="badge" style="${all?'':'border-color:var(--line)'}"><svg width="60" height="60" aria-hidden="true" style="${all?'':'filter:grayscale(1);opacity:.35'}"><use href="#medal"/></svg><div><div class="kicker" style="color:var(--o)">LENCANA MEDAN</div><div class="bl" style="font-size:21px">Pejuang ${M.name}</div><div class="mut" style="font-size:13px;font-weight:700">${all?'MasyaAllah, Medan ' + M.name + ' selesai!':'Raih keenam lencana surat di Medan ' + M.name}</div></div></div>`; }).join('');
   const list = SURAHS.map(s => { const on = hasBadge(k,s.id); return `<div class="bdg ${on?'':'lock'}"><svg width="54" height="54" aria-hidden="true"><use href="#medal"/></svg><b>Laskar ${esc(s.name)}</b>${on?'Diraih':'Selesaikan 3 mode'}</div>`; }).join('');
   const streak = [[3,'Rajin 3 Hari'],[7,'Rajin 7 Hari']].map(([n,t]) => { const on=(k.best||0)>=n; return `<div class="bdg ${on?'':'lock'}"><svg width="54" height="54" aria-hidden="true" style="fill:#F07B2B"><use href="#flame"/></svg><b>${t}</b>${on?'Diraih':'Belajar '+n+' hari berturut-turut'}</div>`; }).join('');
   return `<div class="top"><h1 style="flex:1;font-size:26px">Lencana ${esc(k.name)}</h1></div>
   <div class="wrap">
-    <div class="badge" style="${all?'':'border-color:var(--line)'}"><svg width="60" height="60" aria-hidden="true" style="${all?'':'filter:grayscale(1);opacity:.35'}"><use href="#medal"/></svg><div><div class="kicker" style="color:var(--o)">LENCANA MEDAN</div><div class="bl" style="font-size:21px">Pejuang Badar</div><div class="mut" style="font-size:13px;font-weight:700">${all?'MasyaAllah, Medan Badar selesai!':'Raih keenam lencana surat di Medan Badar'}</div></div></div>
+    ${medals}
     <div class="badges">${list}${streak}</div>
   </div>
   <nav class="nav"><button data-act="goMap">Peta</button><button aria-current="page">Lencana</button><button data-act="goProfiles">Ganti profil</button></nav>`;
@@ -351,6 +373,7 @@ function finishRound(){
   const newBadge = !hadBadge && hasBadge(k, s.id);
   const opened = SURAHS.findIndex((_,i) => !wasUnl[i] && unlocked(k,i));
   result = {si:play.si, mode:play.mode, stars, ok:play.okFirst, n, secs, gained, newBadge, opened};
+  if (opened >= 0) sel = opened;
   play = null; view = 'result'; render(); save();
 }
 V.result = () => {
@@ -364,7 +387,7 @@ V.result = () => {
     <div class="stars">${[1,2,3].map(n => `<svg width="${n===2?84:64}" height="${n===2?84:64}" viewBox="0 0 24 24" class="pop ${r.stars>=n?'':'off'}" style="animation-delay:${n*0.15}s" role="img" aria-label="Bintang ${n}${r.stars>=n?'':' (kosong)'}"><use href="#star"/></svg>`).join('')}</div>
     <div class="stats"><div><b>${r.ok}/${r.n}</b>benar langsung</div><div><b>${mm}</b>menit</div><div><b>+${r.gained}</b>bintang baru</div></div>
     ${r.newBadge ? `<div class="badge"><svg width="56" height="56" aria-hidden="true"><use href="#medal"/></svg><div><div class="kicker" style="color:var(--o)">LENCANA BARU!</div><div class="bl" style="font-size:20px">Laskar ${esc(s.name)}</div></div></div>` : ''}
-    ${r.opened >= 0 ? `<div class="banner" style="width:100%;background:var(--soft)">Surat ${esc(SURAHS[r.opened].name)} sudah terbuka di peta!</div>` : ''}
+    ${r.opened >= 0 ? `<div class="banner" style="width:100%;background:var(--soft)">${medanOf(r.opened) !== medanOf(r.si) ? 'MasyaAllah! Medan ' + MEDAN[medanOf(r.opened)].name + ' terbuka. Surat ' + esc(SURAHS[r.opened].name) + ' menunggumu.' : 'Surat ' + esc(SURAHS[r.opened].name) + ' sudah terbuka di peta!'}</div>` : ''}
     ${r.stars < 3 ? `<p class="mut" style="margin:0;font-size:14px;font-weight:700">Main lagi untuk mengejar 3 bintang.</p>` : ''}
     <div style="flex:1"></div>
     <button class="btn" data-act="goMap" data-autofocus>Kembali ke Peta</button>
@@ -551,7 +574,7 @@ V.parent = () => {
     const ML = {hafalan:'Hafalan',tajwid:'Tajwid',arti:'Arti',setor:'Setor'};
     const log = (k.log||[]).slice(0,6).map(l => { const s = SURAHS.find(x=>x.id===l.s); return `<div class="row"><span>${esc(s?s.name:'')} · ${ML[l.m]||''}</span><span class="mut" style="font-size:13px;white-space:nowrap">${l.st} bintang · ${esc(l.d.slice(8))}/${esc(l.d.slice(5,7))}</span></div>`; }).join('') || `<div class="mut" style="font-weight:700">Belum ada permainan.</div>`;
     body = `<div class="tiles">
-      <div class="tile">Lencana surat<b>${bdg}/${SURAHS.length}</b>Medan Badar</div>
+      <div class="tile">Lencana surat<b>${bdg}/${SURAHS.length}</b>${MEDAN.map(x => x.name).join(' dan ')}</div>
       <div class="tile">Total bintang<b>${totalStars(k)}</b>dari ${SURAHS.length*9}</div>
       <div class="tile">Skor tajwid<b>${tj.n ? Math.round(tj.ok/tj.n*100)+'%' : '–'}</b>${tj.n ? tj.n+' soal dijawab' : 'belum main tajwid'}</div>
       <div class="tile">Rajin berturut<b>${k.streak||0} hari</b>terbaik ${k.best||0} hari</div></div>
@@ -601,6 +624,7 @@ app.addEventListener('click', e => {
   else if (a === 'goMap') view = 'map';
   else if (a === 'goBadges') view = 'badges';
   else if (a === 'sel') sel = +b.dataset.i;
+  else if (a === 'medan') { const k = kid(); const idx = medanIdx(+b.dataset.m).filter(i => unlocked(k, i)); sel = idx.find(i => sStars(k, SURAHS[i].id) < 9) ?? idx[idx.length-1] ?? sel; }
   else if (a === 'start') { if (overLimit(kid())) return; play = buildRound(sel, b.dataset.m); view = 'play'; }
   else if (a === 'ans') { const q = play.qs[play.i]; return answer(q.kind === 'taj' ? b.dataset.v : q.opts[+b.dataset.n]); }
   else if (a === 'next') { if (play.i + 1 < play.qs.length) { play.i++; play.tried = []; play.done = false; } else return finishRound(); }

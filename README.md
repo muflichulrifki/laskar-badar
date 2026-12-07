@@ -1,6 +1,6 @@
 # Laskar Badar
 
-Game edukasi Al-Qur'an untuk anak SD: hafalan, tajwid, dan arti, dengan peta Medan Badar (Juz 30),
+Game edukasi Al-Qur'an untuk anak SD: hafalan, tajwid, dan arti, dengan peta Medan Badar dan Medan Uhud (Juz 30),
 profil anak, dashboard orang tua, audio Metode Ummi, dan fitur **Setor Hafalan** (uji coba).
 
 Semua bagian bisa dipasang **gratis**:
@@ -68,6 +68,16 @@ Selesai. Buka alamat website, pilih **Daftar**, konfirmasi email, lalu masuk.
 - **Area Orang Tua** dikunci PIN 4 angka (dibuat saat pertama dibuka).
 - **Coba tanpa akun** menyimpan progres di browser itu saja. Begitu orang tua membuat akun di perangkat yang sama, progres itu ikut dipindahkan.
 - **Setor Hafalan:** tombol di bawah pilihan mode di peta. Saat pertama dipakai, orang tua diminta memberi izin, lalu mesin pendengar diunduh sekali (sekitar 25–70 MB, sebaiknya pakai Wi-Fi).
+
+## Isi permainan
+
+| Medan | Surat |
+|---|---|
+| Badar | Al-Fatihah, An-Nas, Al-Falaq, Al-Ikhlas, Al-Lahab, An-Nasr |
+| Uhud | Al-Kafirun, Al-Kautsar, Al-Ma'un, Quraisy, Al-Fil, Al-Humazah |
+
+Surat berikutnya terbuka setelah surat sebelumnya mendapat 3 bintang. Medan Uhud terbuka setelah An-Nasr mendapat 3 bintang.
+Medan berikutnya (Khandaq) ditandai "segera".
 
 ## Hal yang perlu diketahui
 

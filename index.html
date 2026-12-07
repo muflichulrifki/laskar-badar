@@ -104,6 +104,9 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{out
 .nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);position:sticky;bottom:0}
 .nav button{min-height:60px;border:0;background:none;font-size:13px;font-weight:800;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .nav button[aria-current=page]{color:var(--g)}
+.mtabs{display:flex;gap:6px;padding:5px;background:var(--card);border-radius:16px}
+.mtabs button{flex:1;min-height:44px;border:0;border-radius:12px;background:transparent;font-family:'Baloo 2';font-weight:800;font-size:17px;color:var(--mut);display:flex;align-items:center;justify-content:center;gap:4px}
+.mtabs button[aria-selected=true]{background:var(--o);color:#fff}.mtabs button[disabled]{opacity:.55;cursor:not-allowed}
 .banner{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:18px;background:var(--warn);font-weight:700}
 </style>
 
